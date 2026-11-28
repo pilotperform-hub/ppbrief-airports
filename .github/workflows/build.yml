@@ -6,7 +6,10 @@ on:
         description: "bank, large or all"
         default: bank
   schedule:
-    - cron: "17 3 2 * *"
+    - cron: "17 1 * * *"   # every night 01:17 UTC: each run keeps what it has and adds the missing airports
+concurrency:
+  group: airport-pack
+  cancel-in-progress: false
 permissions:
   contents: write
 jobs:
@@ -30,3 +33,4 @@ jobs:
           git add packs
           git commit -m "Airport pack ${{ github.event.inputs.set || 'bank' }} $(date -u +%F)" || echo "nothing changed"
           git push
+          
