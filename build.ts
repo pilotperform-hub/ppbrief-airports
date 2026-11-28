@@ -8,7 +8,7 @@
    Usage: npx tsx build.ts <bank|large|all> [--only OTHH,OMDB] [--mock dir]   */
 import { compact, checkApt, aptQuery, type AptData, type RwRef } from "./aptmap.ts";
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
-import { gzipSync } from "node:zlib";
+import { gzipSync, gunzipSync } from "node:zlib";
 
 const set = process.argv[2] ?? "bank";
 const arg = (k: string) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : undefined; };
@@ -23,14 +23,19 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function slot() { try { const t = await (await fetch("https://overpass-api.de/api/status")).text(); if (/slots? available now/.test(t)) return;
   const w = [...t.matchAll(/in (\d+) seconds/g)].map((m) => +m[1]); if (w.length) await sleep(Math.min(...w) * 1000 + 500); } catch { /* status page not reachable: go on */ } }
+/* R7 (Samy 28 Nov 21:32, after run 6: 55 timeouts, 100 airports never reached): one try per server per airport (was two rounds),
+   and a server that times out 3 times in a row is rested for 20 minutes — no more ≈6 minutes lost on each failed airport */
+const down: Record<string, number> = {}, strikes: Record<string, number> = {};
+const usable = () => MIRRORS.filter((u) => !(down[u] && Date.now() < down[u]));
+function hit(u: string, ok: boolean) { if (ok) { strikes[u] = 0; return; } strikes[u] = (strikes[u] ?? 0) + 1; if (strikes[u] >= 3) { down[u] = Date.now() + 20 * 60000; strikes[u] = 0; console.log(`${new URL(u).host}: 3 failures in a row, rested for 20 min`); } }
 async function get(icao: string, lat: number, lon: number): Promise<{ j: any; why: string }> {
   if (mock) { const f = `${mock}/${icao}.json`; return existsSync(f) ? { j: JSON.parse(readFileSync(f, "utf8")), why: "" } : { j: null, why: "no mock file" }; }
-  let why = "";
-  for (let round = 0; round < 2; round++) for (const u of MIRRORS) { if (u.includes("overpass-api.de")) await slot();
+  let why = "all map servers resting";
+  for (const u of usable()) { if (u.includes("overpass-api.de")) await slot();
     try { const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 60000);
       const r = await fetch(u, { method: "POST", body: new URLSearchParams({ data: aptQuery(lat, lon) }), headers: { Accept: "application/json", "User-Agent": "ppbrief-airport-pack/1 (open data pack; github.com/" + REPO + ")" }, signal: ctl.signal });
-      clearTimeout(tm); if (r.ok) return { j: await r.json(), why: "" }; why = `${new URL(u).host} HTTP ${r.status}`; if (r.status === 429 || r.status >= 500) await sleep(5000);
-    } catch (e: any) { why = `${new URL(u).host} ${e?.name === "AbortError" ? "timeout" : "error"}`; await sleep(5000); } }
+      clearTimeout(tm); if (r.ok) { const j = await r.json(); hit(u, true); return { j, why: "" }; } why = `${new URL(u).host} HTTP ${r.status}`; hit(u, false); if (r.status === 429 || r.status >= 500) await sleep(5000);
+    } catch (e: any) { why = `${new URL(u).host} ${e?.name === "AbortError" ? "timeout" : "error"}`; hit(u, false); await sleep(3000); } }
   return { j: null, why };
 }
 
@@ -56,26 +61,37 @@ async function batch(codes: string[]) {
   batchFails++;
 }
 const made = new Date().toISOString(); const day = made.slice(0, 10); const out: AptData[] = []; const rows: string[] = []; let fail = 0, miss = 0;
+/* R7: each run keeps what the last pack already has (if it still passes today's runway check) and only downloads the rest;
+   an airport left out by the runway check is tried again after 30 days (the map or the runway list may have been corrected) */
+const name = `ppbrief_airports_${set}`; const prevF = `packs/${name}.json.gz`;
+const prev: any = (() => { try { return existsSync(prevF) && !arg("--fresh") ? JSON.parse(gunzipSync(readFileSync(prevF)).toString("utf8")) : null; } catch { return null; } })();
+const checked: Record<string, { r: "in" | "out"; why: string; day: string }> = { ...(prev?.checked ?? {}) };
+const kept: Record<string, AptData> = {}; let keptN = 0;
+for (const a of (prev?.airports ?? []) as AptData[]) { const c = (a as any).icao ?? (a as any).id; if (!c || !list.includes(c)) continue; const ck = checkApt(a, rwRef[c], []); if (ck.ok) { kept[c] = a; checked[c] = { r: "in", why: `runways checked, largest difference ${Math.round(ck.worst)} m`, day: checked[c]?.day ?? day }; } }
+const recentOut = (c: string) => checked[c]?.r === "out" && (Date.parse(day) - Date.parse(checked[c].day)) < 30 * 86400000;
+list = [...list.filter((c) => !kept[c] && !recentOut(c)), ...list.filter((c) => kept[c] || recentOut(c))];   // new work first
 const T0 = Date.now(); let stopped = 0;
 for (const [n, c] of list.entries()) {
-  if (!mock && Date.now() - T0 > 260 * 60000) { stopped = list.length - n; console.log(`time limit: stopping, ${stopped} airports left for the next run`); break; }   // publish what is done before the job's 5-hour limit
+  if (!mock && Date.now() - T0 > 260 * 60000 && !kept[c] && !recentOut(c)) { stopped++; rows.push(`| ${c} | ${pos[c]?.[2] ?? "—"} | left out | not reached (time limit), next run | | | |`); continue; }   // publish what is done before the job's 5-hour limit
   const p = pos[c]; if (!p) { rows.push(`| ${c} | — | left out | not in the airport position list | | | |`); miss++; continue; }
-  if (n % 8 === 0) await batch(list.slice(n, n + 8));
+  if (kept[c]) { const d = kept[c]; out.push(d); keptN++; rows.push(`| ${c} | ${p[2]} | in | ${checked[c].why} (kept from ${checked[c].day}) | ${d.tw.length} | ${new Set(d.tw.filter((t) => t.ref).map((t) => t.ref)).size} | ${d.st?.length ?? 0} |`); continue; }
+  if (recentOut(c)) { rows.push(`| ${c} | ${p[2]} | left out | runway check (${checked[c].day}): ${checked[c].why} | | | |`); fail++; continue; }
+  if (n % 8 === 0) await batch(list.slice(n, n + 8).filter((x) => !kept[x] && !recentOut(x)));
   const { j, why } = pre[c] ? { j: pre[c], why: "" } : await get(c, p[0], p[1]); delete pre[c];
   if (!j) { rows.push(`| ${c} | ${p[2]} | left out | download failed (${why}) | | | |`); miss++; console.log(`${n + 1}/${list.length} ${c} not downloaded — ${why}`); continue; }
   const d = compact(c, j); const ck = checkApt(d, rwRef[c], []);
   const tw = d.tw.length, named = new Set(d.tw.filter((t) => t.ref).map((t) => t.ref)).size, st = d.st?.length ?? 0;
-  if (!ck.ok) { rows.push(`| ${c} | ${p[2]} | left out | runway check: ${ck.why} | ${tw} | ${named} | ${st} |`); fail++; }
-  else { out.push(d); rows.push(`| ${c} | ${p[2]} | in | runways checked, largest difference ${Math.round(ck.worst)} m | ${tw} | ${named} | ${st} |`); }
+  if (!ck.ok) { rows.push(`| ${c} | ${p[2]} | left out | runway check: ${ck.why} | ${tw} | ${named} | ${st} |`); fail++; checked[c] = { r: "out", why: ck.why, day }; }
+  else { out.push(d); checked[c] = { r: "in", why: `runways checked, largest difference ${Math.round(ck.worst)} m`, day }; rows.push(`| ${c} | ${p[2]} | in | runways checked, largest difference ${Math.round(ck.worst)} m | ${tw} | ${named} | ${st} |`); }
   console.log(`${n + 1}/${list.length} ${c} ${ck.ok ? "in" : "out — " + ck.why}`);
   if (!mock) await sleep(1000);   // polite to the public Overpass servers
 }
 mkdirSync("packs", { recursive: true });
-const name = `ppbrief_airports_${set}`; const osm = out.map((a) => a.osm).filter(Boolean).sort()[0] ?? "";
-const gz = gzipSync(JSON.stringify({ format: "ppbrief-airports", v: 1, made, app: "pack-builder", count: out.length, set,
+const osm = out.map((a) => a.osm).filter(Boolean).sort()[0] ?? "";
+const gz = gzipSync(JSON.stringify({ format: "ppbrief-airports", v: 1, made, app: "pack-builder", count: out.length, set, checked,
   attribution: "Map data © OpenStreetMap contributors, available under the Open Database Licence (ODbL) — openstreetmap.org/copyright", airports: out }), { level: 9 });
 writeFileSync(`packs/${name}.json.gz`, gz); const mb = Math.round(gz.length / 104857.6) / 10;
-writeFileSync(`packs/${name}_report.md`, [`# Airport pack "${set}" — ${day}`, "", `Built ${made} · ${out.length} airports in · ${fail} left out by the runway check · ${miss} not downloaded · ${stopped} not reached (time limit) · ${mb} MB`, "",
+writeFileSync(`packs/${name}_report.md`, [`# Airport pack "${set}" — ${day}`, "", `Built ${made} · ${out.length} airports in (${keptN} kept from earlier runs) · ${fail} left out by the runway check · ${miss} not downloaded · ${stopped} not reached (time limit) · ${mb} MB`, "",
   "Map data © OpenStreetMap contributors (ODbL). Familiarisation only, never for navigation or taxiing.", "",
   "An airport is in only when every runway of the independent OurAirports list is present and every runway end is within 100 m.",
   "Taxiways a NOTAM closes but the map does not have are flagged by the app for each flight (\"not on this map\").", "",
@@ -86,3 +102,4 @@ L.push({ file: `${name}.json.gz`, label: set === "bank" ? "bank + alternates" : 
 writeFileSync(lp, JSON.stringify(L, null, 1));
 console.log(`pack ${name}: ${out.length} in, ${fail} failed the runway check, ${miss} not downloaded, ${mb} MB`);
 if (!out.length) process.exit(1);
+if (stopped) console.log(`time limit: ${stopped} airports left for the next run`);
