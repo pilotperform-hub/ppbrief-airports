@@ -1,0 +1,32 @@
+name: Build airport packs
+on:
+  workflow_dispatch:
+    inputs:
+      set:
+        description: "bank, large or all"
+        default: bank
+  schedule:
+    - cron: "17 3 2 * *"   # monthly, 2nd at 03:17 UTC
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i -g tsx@4
+      - name: Build pack
+        run: tsx build.ts ${{ github.event.inputs.set || 'bank' }}
+        env:
+          PACK_BRANCH: ${{ github.ref_name }}
+      - name: Publish pack and report
+        run: |
+          git config user.name "airport-pack-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add packs
+          git commit -m "Airport pack ${{ github.event.inputs.set || 'bank' }} $(date -u +%F)" || echo "nothing changed"
+          git push
