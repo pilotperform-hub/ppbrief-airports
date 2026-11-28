@@ -34,10 +34,33 @@ async function get(icao: string, lat: number, lon: number): Promise<{ j: any; wh
   return { j: null, why };
 }
 
+/* Batches (28 Nov, run #4 took ≈3 min per airport): 8 airports per request to the map server, split back by each airport's box;
+   an airport whose batch fails is tried alone */
+function inner(q: string) { return q.slice(q.indexOf("(") + 1, q.lastIndexOf(");out geom;")); }
+function boxOf(lat: number, lon: number) { const dy = 0.06, dx = 0.06 / Math.max(0.3, Math.cos(lat * Math.PI / 180)); return [lat - dy, lon - dx, lat + dy, lon + dx]; }
+const pre: Record<string, any> = {};
+async function batch(codes: string[]) {
+  const ok = codes.filter((c) => pos[c]); if (!ok.length || mock) return;
+  const q = `[out:json][timeout:180];(${ok.map((c) => inner(aptQuery(pos[c][0], pos[c][1]))).join("")});out geom;`;
+  for (const u of MIRRORS) {
+    try { if (u.includes("overpass-api.de")) await slot();
+      const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 200000);
+      const r = await fetch(u, { method: "POST", body: new URLSearchParams({ data: q }), headers: { Accept: "application/json" }, signal: ctl.signal }); clearTimeout(tm);
+      if (!r.ok) { await sleep(5000); continue; }
+      const j = await r.json();
+      for (const c of ok) { const [a, b, cc, d] = boxOf(pos[c][0], pos[c][1]);
+        const inb = (la: number, lo: number) => la >= a && la <= cc && lo >= b && lo <= d;
+        pre[c] = { osm3s: j.osm3s, elements: (j.elements ?? []).filter((e: any) => e.type === "node" ? inb(e.lat, e.lon) : (e.geometry ?? []).some((g: any) => inb(g.lat, g.lon))) }; }
+      return;
+    } catch { await sleep(5000); } }
+}
 const made = new Date().toISOString(); const day = made.slice(0, 10); const out: AptData[] = []; const rows: string[] = []; let fail = 0, miss = 0;
+const T0 = Date.now(); let stopped = 0;
 for (const [n, c] of list.entries()) {
+  if (!mock && Date.now() - T0 > 260 * 60000) { stopped = list.length - n; console.log(`time limit: stopping, ${stopped} airports left for the next run`); break; }   // publish what is done before the job's 5-hour limit
   const p = pos[c]; if (!p) { rows.push(`| ${c} | — | left out | not in the airport position list | | | |`); miss++; continue; }
-  const { j, why } = await get(c, p[0], p[1]);
+  if (n % 8 === 0) await batch(list.slice(n, n + 8));
+  const { j, why } = pre[c] ? { j: pre[c], why: "" } : await get(c, p[0], p[1]); delete pre[c];
   if (!j) { rows.push(`| ${c} | ${p[2]} | left out | download failed (${why}) | | | |`); miss++; console.log(`${n + 1}/${list.length} ${c} not downloaded — ${why}`); continue; }
   const d = compact(c, j); const ck = checkApt(d, rwRef[c], []);
   const tw = d.tw.length, named = new Set(d.tw.filter((t) => t.ref).map((t) => t.ref)).size, st = d.st?.length ?? 0;
@@ -51,7 +74,7 @@ const name = `ppbrief_airports_${set}`; const osm = out.map((a) => a.osm).filter
 const gz = gzipSync(JSON.stringify({ format: "ppbrief-airports", v: 1, made, app: "pack-builder", count: out.length, set,
   attribution: "Map data © OpenStreetMap contributors, available under the Open Database Licence (ODbL) — openstreetmap.org/copyright", airports: out }), { level: 9 });
 writeFileSync(`packs/${name}.json.gz`, gz); const mb = Math.round(gz.length / 104857.6) / 10;
-writeFileSync(`packs/${name}_report.md`, [`# Airport pack "${set}" — ${day}`, "", `Built ${made} · ${out.length} airports in · ${fail} left out by the runway check · ${miss} not downloaded · ${mb} MB`, "",
+writeFileSync(`packs/${name}_report.md`, [`# Airport pack "${set}" — ${day}`, "", `Built ${made} · ${out.length} airports in · ${fail} left out by the runway check · ${miss} not downloaded · ${stopped} not reached (time limit) · ${mb} MB`, "",
   "Map data © OpenStreetMap contributors (ODbL). Familiarisation only, never for navigation or taxiing.", "",
   "An airport is in only when every runway of the independent OurAirports list is present and every runway end is within 100 m.",
   "Taxiways a NOTAM closes but the map does not have are flagged by the app for each flight (\"not on this map\").", "",
