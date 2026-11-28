@@ -69,7 +69,10 @@ export function checkApt(d: AptData, ref: RwRef[] | undefined, planned: string[]
     if (!m) return { ok: false, why: `runway ${x[0]}/${x[1]} is missing from the map data`, worst };
     /* GT2 (25 Nov, Sydney 07/25 refused at 111 m): the check is where the runway lies and which way it points. Sideways (cross-track) the map must be within 40 m of the
        runway list; along the runway the ends may differ up to 250 m (displaced thresholds and data conventions differ between sources); direction within 2°. */
-    const p = m.c[0], q = m.c[m.c.length - 1]; const [P, Q] = dist(p, x[2]) + dist(q, x[3]) <= dist(p, x[3]) + dist(q, x[2]) ? [p, q] : [q, p];
+    /* AD7 (28 Nov, pack build: BIKF 10/28 refused "ends 3052 m along"): OpenStreetMap often draws one runway as several pieces with the same name —
+       all pieces are joined and the two points farthest apart are its ends */
+    const pts_ = near.filter((r) => { const k = r.ref.split("/").map(norm); return (k[0] === a && k[1] === b) || (k[0] === b && k[1] === a); }).flatMap((r) => r.c);
+    let p = m.c[0], q = m.c[m.c.length - 1], dmax = -1; for (let i = 0; i < pts_.length; i++) for (let j = i + 1; j < pts_.length; j++) { const dd = dist(pts_[i], pts_[j]); if (dd > dmax) { dmax = dd; p = pts_[i]; q = pts_[j]; } } const [P, Q] = dist(p, x[2]) + dist(q, x[3]) <= dist(p, x[3]) + dist(q, x[2]) ? [p, q] : [q, p];
     const k = Math.cos(((P[0] + Q[0]) / 2) * Math.PI / 180) * 111320, xy = (z: [number, number]): [number, number] => [(z[1] - P[1]) * k, (z[0] - P[0]) * 110540];
     const v = xy(Q), L = Math.hypot(v[0], v[1]) || 1, u = [v[0] / L, v[1] / L]; const cr = (z: [number, number]) => { const w = xy(z); return Math.abs(w[0] * u[1] - w[1] * u[0]); }, al = (z: [number, number]) => { const w = xy(z); return w[0] * u[0] + w[1] * u[1]; };
     const side = Math.max(cr(x[2]), cr(x[3])), along = Math.max(Math.abs(al(x[2])), Math.abs(al(x[3]) - L));
