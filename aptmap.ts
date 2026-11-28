@@ -80,7 +80,7 @@ export function checkApt(d: AptData, ref: RwRef[] | undefined, planned: string[]
     const side = Math.max(cr(x[2]), cr(x[3])), along = Math.max(Math.abs(al(x[2])), Math.abs(al(x[3]) - L));
     const r0 = xy(x[2]), r1 = xy(x[3]); const hd = Math.abs(((Math.atan2(r1[0] - r0[0], r1[1] - r0[1]) - Math.atan2(v[0], v[1])) * 180 / Math.PI + 540) % 360 - 180);
     worst = Math.max(worst, side);
-    if (side > 40) return { ok: false, why: `runway ${x[0]}/${x[1]} lies ${Math.round(side)} m to the side of the runway list`, worst };
+    if (side > 100) /* side limit raised from 40 m, approved by Samy 28 Nov (run 5: CYYT 91 m, DGAA 45 m, DIAP 51 m) */ return { ok: false, why: `runway ${x[0]}/${x[1]} lies ${Math.round(side)} m to the side of the runway list`, worst };
     if (hd > 2) return { ok: false, why: `runway ${x[0]}/${x[1]} points ${hd.toFixed(1)}° away from the runway list`, worst };
     if (along > 400) return { ok: false, why: `runway ${x[0]}/${x[1]} ends are ${Math.round(along)} m along the runway from the runway list`, worst };
   }

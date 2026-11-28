@@ -27,7 +27,7 @@ async function get(icao: string, lat: number, lon: number): Promise<{ j: any; wh
   if (mock) { const f = `${mock}/${icao}.json`; return existsSync(f) ? { j: JSON.parse(readFileSync(f, "utf8")), why: "" } : { j: null, why: "no mock file" }; }
   let why = "";
   for (let round = 0; round < 2; round++) for (const u of MIRRORS) { if (u.includes("overpass-api.de")) await slot();
-    try { const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 90000);
+    try { const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 60000);
       const r = await fetch(u, { method: "POST", body: new URLSearchParams({ data: aptQuery(lat, lon) }), headers: { Accept: "application/json", "User-Agent": "ppbrief-airport-pack/1 (open data pack; github.com/" + REPO + ")" }, signal: ctl.signal });
       clearTimeout(tm); if (r.ok) return { j: await r.json(), why: "" }; why = `${new URL(u).host} HTTP ${r.status}`; if (r.status === 429 || r.status >= 500) await sleep(5000);
     } catch (e: any) { why = `${new URL(u).host} ${e?.name === "AbortError" ? "timeout" : "error"}`; await sleep(5000); } }
@@ -38,21 +38,22 @@ async function get(icao: string, lat: number, lon: number): Promise<{ j: any; wh
    an airport whose batch fails is tried alone */
 function inner(q: string) { return q.slice(q.indexOf("(") + 1, q.lastIndexOf(");out geom;")); }
 function boxOf(lat: number, lon: number) { const dy = 0.06, dx = 0.06 / Math.max(0.3, Math.cos(lat * Math.PI / 180)); return [lat - dy, lon - dx, lat + dy, lon + dx]; }
-const pre: Record<string, any> = {};
+const pre: Record<string, any> = {}; let batchFails = 0;   /* run 6 (28 Nov): after two failed batches, airports are fetched one by one (run 5: ≈13 min lost per failed batch) */
 async function batch(codes: string[]) {
-  const ok = codes.filter((c) => pos[c]); if (!ok.length || mock) return;
-  const q = `[out:json][timeout:180];(${ok.map((c) => inner(aptQuery(pos[c][0], pos[c][1]))).join("")});out geom;`;
+  const ok = codes.filter((c) => pos[c]); if (!ok.length || mock || batchFails >= 2) return;
+  const q = `[out:json][timeout:60];(${ok.map((c) => inner(aptQuery(pos[c][0], pos[c][1]))).join("")});out geom;`;
   for (const u of MIRRORS) {
     try { if (u.includes("overpass-api.de")) await slot();
-      const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 200000);
+      const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 60000);
       const r = await fetch(u, { method: "POST", body: new URLSearchParams({ data: q }), headers: { Accept: "application/json" }, signal: ctl.signal }); clearTimeout(tm);
       if (!r.ok) { await sleep(5000); continue; }
       const j = await r.json();
       for (const c of ok) { const [a, b, cc, d] = boxOf(pos[c][0], pos[c][1]);
         const inb = (la: number, lo: number) => la >= a && la <= cc && lo >= b && lo <= d;
         pre[c] = { osm3s: j.osm3s, elements: (j.elements ?? []).filter((e: any) => e.type === "node" ? inb(e.lat, e.lon) : (e.geometry ?? []).some((g: any) => inb(g.lat, g.lon))) }; }
-      return;
+      batchFails = 0; return;
     } catch { await sleep(5000); } }
+  batchFails++;
 }
 const made = new Date().toISOString(); const day = made.slice(0, 10); const out: AptData[] = []; const rows: string[] = []; let fail = 0, miss = 0;
 const T0 = Date.now(); let stopped = 0;
