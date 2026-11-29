@@ -2,9 +2,9 @@
  {
   "file": "ppbrief_airports_bank.json.gz",
   "label": "bank + alternates",
-  "count": 23,
+  "count": 24,
   "mb": 0.1,
-  "made": "2026-11-28",
+  "made": "2026-11-29",
   "url": "https://raw.githubusercontent.com/pilotperform-hub/ppbrief-airports/main/packs/ppbrief_airports_bank.json.gz"
  }
 ]

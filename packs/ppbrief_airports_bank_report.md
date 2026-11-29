@@ -1,6 +1,6 @@
-# Airport pack "bank" — 2026-11-28
+# Airport pack "bank" — 2026-11-29
 
-Built 2026-11-28T18:41:27.782Z · 23 airports in (10 kept from earlier runs) · 6 left out by the runway check · 138 not downloaded · 0 not reached (time limit) · 0.1 MB
+Built 2026-11-29T08:42:06.727Z · 24 airports in (23 kept from earlier runs) · 6 left out by the runway check · 137 not downloaded · 0 not reached (time limit) · 0.1 MB
 
 Map data © OpenStreetMap contributors (ODbL). Familiarisation only, never for navigation or taxiing.
 
@@ -9,31 +9,12 @@ Taxiways a NOTAM closes but the map does not have are flagged by the app for eac
 
 | ICAO | Name | Pack | Why | Taxiway lines | Named taxiways | Stands |
 |---|---|---|---|---|---|---|
-| CYYR | Goose Bay Airport | left out | runway check: runway 15/33 is missing from the map data | 126 | 14 | 10 |
-| CYYT | St. John's International Airport | left out | runway check: runway 16/34 points 3.1° away from the runway list | 65 | 9 | 14 |
-| DGAA | Kotoka International Airport | in | runways checked, largest difference 45 m | 24 | 6 | 52 |
-| DIAP | Félix-Houphouët-Boigny International Airport | in | runways checked, largest difference 51 m | 117 | 40 | 67 |
-| DNAA | Nnamdi Azikiwe International Airport | left out | download failed (overpass.private.coffee timeout) | | | |
-| DNMM | Murtala Muhammed International Airport | in | runways checked, largest difference 51 m | 129 | 25 | 30 |
-| DNPO | Port Harcourt International Airport | in | runways checked, largest difference 3 m | 20 | 6 | 16 |
-| EBBR | Brussels Airport | in | runways checked, largest difference 12 m | 260 | 81 | 183 |
-| EDDB | Berlin Brandenburg Airport | in | runways checked, largest difference 1 m | 405 | 54 | 182 |
+| DNAA | Nnamdi Azikiwe International Airport | in | runways checked, largest difference 2 m | 67 | 8 | 0 |
 | EDDH | Hamburg Helmut Schmidt Airport | left out | download failed (overpass.private.coffee timeout) | | | |
-| EDDM | Munich Airport | in | runways checked, largest difference 4 m | 606 | 65 | 195 |
 | EDDP | Leipzig/Halle Airport | left out | download failed (overpass.private.coffee timeout) | | | |
-| EFHK | Helsinki Vantaa Airport | in | runways checked, largest difference 6 m | 279 | 68 | 137 |
-| EGCC | Manchester Airport | left out | runway check: runway 05L/23R ends are 428 m along the runway from the runway list | 151 | 53 | 129 |
-| EGKK | London Gatwick Airport | left out | runway check: runway 08L/26R ends are 418 m along the runway from the runway list | 212 | 41 | 195 |
-| EGLL | London Heathrow Airport | in | runways checked, largest difference 1 m | 399 | 88 | 346 |
-| EGPF | Glasgow Airport | in | runways checked, largest difference 3 m | 40 | 16 | 102 |
-| EGPH | Edinburgh Airport | in | runways checked, largest difference 2 m | 55 | 15 | 159 |
-| EGSS | London Stansted Airport | in | runways checked, largest difference 0 m | 142 | 37 | 165 |
-| EHAM | Amsterdam Airport Schiphol | left out | runway check: runway 18C/36C ends are 444 m along the runway from the runway list | 529 | 122 | 279 |
-| EINN | Shannon Airport | left out | runway check: runway 06/24 is missing from the map data | 66 | 9 | 41 |
-| EKCH | Copenhagen Kastrup Airport | in | runways checked, largest difference 3 m | 219 | 65 | 139 |
-| ENGM | Oslo-Gardermoen International Airport | left out | download failed (overpass-api.de HTTP 502) | | | |
-| EPKT | Katowice Wojciech Korfanty International Airport | left out | download failed (overpass-api.de timeout) | | | |
-| EPWA | Warsaw Chopin Airport | left out | download failed (overpass-api.de error) | | | |
+| ENGM | Oslo-Gardermoen International Airport | left out | download failed (overpass.private.coffee timeout) | | | |
+| EPKT | Katowice Wojciech Korfanty International Airport | left out | download failed (all map servers resting) | | | |
+| EPWA | Warsaw Chopin Airport | left out | download failed (all map servers resting) | | | |
 | ESGG | Göteborg Landvetter Airport | left out | download failed (all map servers resting) | | | |
 | ESSA | Stockholm-Arlanda Airport | left out | download failed (all map servers resting) | | | |
 | FACT | Cape Town International Airport | left out | download failed (all map servers resting) | | | |
@@ -168,11 +149,30 @@ Taxiways a NOTAM closes but the map does not have are flagged by the app for eac
 | ZWWW | Ürümqi Tianshan International Airport | left out | download failed (all map servers resting) | | | |
 | BIKF | Keflavik International Airport | in | runways checked, largest difference 6 m (kept from 2026-11-28) | 156 | 32 | 99 |
 | CYQX | Gander International Airport | in | runways checked, largest difference 36 m (kept from 2026-11-28) | 17 | 7 | 11 |
+| CYYR | Goose Bay Airport | left out | runway check (2026-11-28): runway 15/33 is missing from the map data | | | |
+| CYYT | St. John's International Airport | left out | runway check (2026-11-28): runway 16/34 points 3.1° away from the runway list | | | |
 | DAAG | Houari Boumediene Airport | in | runways checked, largest difference 4 m (kept from 2026-11-28) | 156 | 42 | 89 |
+| DGAA | Kotoka International Airport | in | runways checked, largest difference 45 m (kept from 2026-11-28) | 24 | 6 | 52 |
+| DIAP | Félix-Houphouët-Boigny International Airport | in | runways checked, largest difference 51 m (kept from 2026-11-28) | 117 | 40 | 67 |
 | DNKN | Mallam Aminu Kano International Airport | in | runways checked, largest difference 6 m (kept from 2026-11-28) | 40 | 13 | 15 |
+| DNMM | Murtala Muhammed International Airport | in | runways checked, largest difference 51 m (kept from 2026-11-28) | 129 | 25 | 30 |
+| DNPO | Port Harcourt International Airport | in | runways checked, largest difference 3 m (kept from 2026-11-28) | 20 | 6 | 16 |
+| EBBR | Brussels Airport | in | runways checked, largest difference 12 m (kept from 2026-11-28) | 260 | 81 | 183 |
 | EBLG | Liège Airport | in | runways checked, largest difference 12 m (kept from 2026-11-28) | 61 | 22 | 122 |
+| EDDB | Berlin Brandenburg Airport | in | runways checked, largest difference 1 m (kept from 2026-11-28) | 405 | 54 | 182 |
 | EDDF | Frankfurt Main Airport | in | runways checked, largest difference 5 m (kept from 2026-11-28) | 522 | 118 | 311 |
+| EDDM | Munich Airport | in | runways checked, largest difference 4 m (kept from 2026-11-28) | 606 | 65 | 195 |
 | EDFH | Frankfurt-Hahn Airport | in | runways checked, largest difference 1 m (kept from 2026-11-28) | 36 | 9 | 29 |
+| EFHK | Helsinki Vantaa Airport | in | runways checked, largest difference 6 m (kept from 2026-11-28) | 279 | 68 | 137 |
+| EGCC | Manchester Airport | left out | runway check (2026-11-28): runway 05L/23R ends are 428 m along the runway from the runway list | | | |
+| EGKK | London Gatwick Airport | left out | runway check (2026-11-28): runway 08L/26R ends are 418 m along the runway from the runway list | | | |
+| EGLL | London Heathrow Airport | in | runways checked, largest difference 1 m (kept from 2026-11-28) | 399 | 88 | 346 |
+| EGPF | Glasgow Airport | in | runways checked, largest difference 3 m (kept from 2026-11-28) | 40 | 16 | 102 |
+| EGPH | Edinburgh Airport | in | runways checked, largest difference 2 m (kept from 2026-11-28) | 55 | 15 | 159 |
+| EGSS | London Stansted Airport | in | runways checked, largest difference 0 m (kept from 2026-11-28) | 142 | 37 | 165 |
+| EHAM | Amsterdam Airport Schiphol | left out | runway check (2026-11-28): runway 18C/36C ends are 444 m along the runway from the runway list | | | |
+| EINN | Shannon Airport | left out | runway check (2026-11-28): runway 06/24 is missing from the map data | | | |
+| EKCH | Copenhagen Kastrup Airport | in | runways checked, largest difference 3 m (kept from 2026-11-28) | 219 | 65 | 139 |
 | GMMX | Marrakesh Menara Airport | in | runways checked, largest difference 8 m (kept from 2026-11-28) | 107 | 37 | 128 |
 | HELX | Luxor International Airport | in | runways checked, largest difference 16 m (kept from 2026-11-28) | 116 | 10 | 0 |
 | HUEN | Entebbe International Airport | in | runways checked, largest difference 39 m (kept from 2026-11-28) | 106 | 14 | 31 |
