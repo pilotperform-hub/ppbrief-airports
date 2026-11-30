@@ -174,3 +174,9 @@ export function diagramSvg(d: AptData, cl: Closures, night: boolean, opt: { plan
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W + 2 * pad} ${H + 2 * pad}" font-family="Inter,DejaVu Sans,sans-serif" role="img" aria-label="${opt.title}"><defs><clipPath id="adc"><rect x="0" y="0" width="${W + 2 * pad}" height="${H + 2 * pad}"/></clipPath></defs><rect width="100%" height="100%" fill="${C.bg}"/><g clip-path="url(#adc)">${o.join("")}</g></svg>`;
   return { svg, notOnMap };
 }
+/* R9 (30 Nov): main OpenStreetMap API "map.json" answer → the same "out geom" elements as the Overpass query (same tag filter) */
+const KEEP = (T: any) => /^(runway|taxiway|taxilane|apron|terminal|hangar|parking_position)$/.test(T.aeroway ?? "") || /^(taxiway|taxilane)$/.test(T.construction ?? "") || (T.aeroway === "construction" && /taxi/.test(T["construction:aeroway"] ?? ""));
+export function fromOsmApi(j: any): any { const nodes = new Map<number, any>(); const out: any[] = [];
+  for (const e of j?.elements ?? []) if (e.type === "node") { nodes.set(e.id, e); if (e.tags && e.tags.aeroway === "parking_position") out.push({ type: "node", id: e.id, lat: e.lat, lon: e.lon, tags: e.tags }); }
+  for (const e of j?.elements ?? []) if (e.type === "way" && e.tags && KEEP(e.tags)) { const geometry = (e.nodes ?? []).map((id: number) => nodes.get(id)).filter(Boolean).map((n: any) => ({ lat: n.lat, lon: n.lon })); if (geometry.length >= 1) out.push({ type: "way", id: e.id, tags: e.tags, geometry }); }
+  return { osm3s: { timestamp_osm_base: j?.osm3s?.timestamp_osm_base ?? j?.timestamp ?? new Date().toISOString() }, elements: out }; }

@@ -6,7 +6,7 @@
      packs/packs.json              the list the app reads
    Map data only: no OFP, no NOTAM, no company data is ever read or written here.
    Usage: npx tsx build.ts <bank|large|all> [--only OTHH,OMDB] [--mock dir]   */
-import { compact, checkApt, aptQuery, type AptData, type RwRef } from "./aptmap.ts";
+import { compact, checkApt, aptQuery, fromOsmApi, type AptData, type RwRef } from "./aptmap.ts";
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { gzipSync, gunzipSync } from "node:zlib";
 
@@ -33,9 +33,19 @@ const T0 = Date.now();
 const down: Record<string, number> = {}, strikes: Record<string, number> = {};
 const usable = () => MIRRORS.filter((u) => !(down[u] && Date.now() < down[u]));
 function hit(u: string, ok: boolean) { if (ok) { strikes[u] = 0; return; } strikes[u] = (strikes[u] ?? 0) + 1; if (strikes[u] >= 3) { down[u] = Date.now() + 20 * 60000; strikes[u] = 0; console.log(`${new URL(u).host}: 3 failures in a row, rested for 20 min`); } }
-async function get(icao: string, lat: number, lon: number): Promise<{ j: any; why: string }> {
+/* R9 (Samy 30 Nov "continue"; run of 30 Nov: 38 airports in, OTHH and WADD left out — 84 Overpass timeouts/errors and 61 "all servers resting"):
+   when the Overpass servers fail, the airport is downloaded from the main OpenStreetMap API instead (GET map.json for the same box,
+   limit 50,000 nodes — a dense box answers HTTP 400 and stays left out). Ways and nodes are turned into the same "out geom" elements,
+   with the same tag filter as the Overpass query, so compact() and the runway check are unchanged. One request at a time, 2 s apart. */
+async function osmApi(lat: number, lon: number): Promise<{ j: any; why: string }> { const [s0, w0, n0, e0] = boxOf(lat, lon);
+  try { await sleep(2000); const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 120000);
+    const r = await fetch(`https://api.openstreetmap.org/api/0.6/map.json?bbox=${w0.toFixed(4)},${s0.toFixed(4)},${e0.toFixed(4)},${n0.toFixed(4)}`, { headers: { Accept: "application/json", "User-Agent": "ppbrief-airport-pack/1 (open data pack; github.com/" + REPO + ")" }, signal: ctl.signal }); clearTimeout(tm);
+    if (!r.ok) return { j: null, why: `OSM API HTTP ${r.status}${r.status === 400 ? " (box too dense)" : ""}` }; return { j: fromOsmApi(await r.json()), why: "" };
+  } catch (e: any) { return { j: null, why: `OSM API ${e?.name === "AbortError" ? "timeout" : "error"}` }; } }
+async function get(icao: string, lat: number, lon: number): Promise<{ j: any; why: string }> { const a = await getOverpass(icao, lat, lon); if (a.j || mock) return a; const b = await osmApi(lat, lon); return b.j ? b : { j: null, why: `${a.why}; ${b.why}` }; }
+async function getOverpass(icao: string, lat: number, lon: number): Promise<{ j: any; why: string }> {
   if (mock) { const f = `${mock}/${icao}.json`; return existsSync(f) ? { j: JSON.parse(readFileSync(f, "utf8")), why: "" } : { j: null, why: "no mock file" }; }
-  let why = "all map servers resting"; await waitServer();
+  let why = "all map servers resting";   /* R9: no waiting for a resting server — the OSM API is tried instead */
   for (const u of usable()) { if (u.includes("overpass-api.de")) await slot();
     try { const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), TMO);
       const r = await fetch(u, { method: "POST", body: new URLSearchParams({ data: Q(lat, lon) }), headers: { Accept: "application/json", "User-Agent": "ppbrief-airport-pack/1 (open data pack; github.com/" + REPO + ")" }, signal: ctl.signal });
