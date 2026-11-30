@@ -16,24 +16,29 @@ const bank = JSON.parse(readFileSync("airport_bank.json", "utf8"));
 const pos: Record<string, [number, number, string]> = JSON.parse(readFileSync("positions.json", "utf8"));
 const rwRef: Record<string, RwRef[]> = JSON.parse(readFileSync("runways_ref.json", "utf8"));
 let list: string[] = set === "bank" ? [...bank.tier1, ...bank.tier2] : set === "large" ? bank.large : [...bank.tier1, ...bank.tier2, ...bank.large];
-list = [...new Set(list)].sort(); if (arg("--only")) list = arg("--only")!.split(",").map((x) => x.trim().toUpperCase());
+list = [...new Set(list)];   /* R8 (30 Nov): bank order kept — tier 1 (our own airports, OTHH first) before alternates; was alphabetical */ if (arg("--only")) list = arg("--only")!.split(",").map((x) => x.trim().toUpperCase());
 const mock = arg("--mock"); const REPO = process.env.GITHUB_REPOSITORY ?? ""; const BRANCH = process.env.PACK_BRANCH ?? "main";
 const MIRRORS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://overpass.private.coffee/api/interpreter"];
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/* R8 (30 Nov, run 29 Nov: every server rested after 4 airports, then 137 airports marked "all map servers resting" in 20 s and the run ended after 7 min):
+   large airports get 180 s instead of 60 s, and when every server is resting the run WAITS for the first one to come back instead of skipping the airport */
+const Q = (lat: number, lon: number) => aptQuery(lat, lon).replace("[timeout:60]", "[timeout:180]"); const TMO = 200000;
+async function waitServer() { while (!usable().length) { const t = Math.min(...MIRRORS.map((u) => down[u] ?? 0)) - Date.now(); if (Date.now() - T0 > 255 * 60000) return; console.log(`all map servers resting — waiting ${Math.ceil(t / 60000)} min`); await sleep(Math.max(5000, t + 1000)); } }
 
 async function slot() { try { const t = await (await fetch("https://overpass-api.de/api/status")).text(); if (/slots? available now/.test(t)) return;
   const w = [...t.matchAll(/in (\d+) seconds/g)].map((m) => +m[1]); if (w.length) await sleep(Math.min(...w) * 1000 + 500); } catch { /* status page not reachable: go on */ } }
 /* R7 (Samy 28 Nov 21:32, after run 6: 55 timeouts, 100 airports never reached): one try per server per airport (was two rounds),
    and a server that times out 3 times in a row is rested for 20 minutes — no more ≈6 minutes lost on each failed airport */
+const T0 = Date.now();
 const down: Record<string, number> = {}, strikes: Record<string, number> = {};
 const usable = () => MIRRORS.filter((u) => !(down[u] && Date.now() < down[u]));
 function hit(u: string, ok: boolean) { if (ok) { strikes[u] = 0; return; } strikes[u] = (strikes[u] ?? 0) + 1; if (strikes[u] >= 3) { down[u] = Date.now() + 20 * 60000; strikes[u] = 0; console.log(`${new URL(u).host}: 3 failures in a row, rested for 20 min`); } }
 async function get(icao: string, lat: number, lon: number): Promise<{ j: any; why: string }> {
   if (mock) { const f = `${mock}/${icao}.json`; return existsSync(f) ? { j: JSON.parse(readFileSync(f, "utf8")), why: "" } : { j: null, why: "no mock file" }; }
-  let why = "all map servers resting";
+  let why = "all map servers resting"; await waitServer();
   for (const u of usable()) { if (u.includes("overpass-api.de")) await slot();
-    try { const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 60000);
-      const r = await fetch(u, { method: "POST", body: new URLSearchParams({ data: aptQuery(lat, lon) }), headers: { Accept: "application/json", "User-Agent": "ppbrief-airport-pack/1 (open data pack; github.com/" + REPO + ")" }, signal: ctl.signal });
+    try { const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), TMO);
+      const r = await fetch(u, { method: "POST", body: new URLSearchParams({ data: Q(lat, lon) }), headers: { Accept: "application/json", "User-Agent": "ppbrief-airport-pack/1 (open data pack; github.com/" + REPO + ")" }, signal: ctl.signal });
       clearTimeout(tm); if (r.ok) { const j = await r.json(); hit(u, true); return { j, why: "" }; } why = `${new URL(u).host} HTTP ${r.status}`; hit(u, false); if (r.status === 429 || r.status >= 500) await sleep(5000);
     } catch (e: any) { why = `${new URL(u).host} ${e?.name === "AbortError" ? "timeout" : "error"}`; hit(u, false); await sleep(3000); } }
   return { j: null, why };
@@ -46,10 +51,10 @@ function boxOf(lat: number, lon: number) { const dy = 0.06, dx = 0.06 / Math.max
 const pre: Record<string, any> = {}; let batchFails = 0;   /* run 6 (28 Nov): after two failed batches, airports are fetched one by one (run 5: ≈13 min lost per failed batch) */
 async function batch(codes: string[]) {
   const ok = codes.filter((c) => pos[c]); if (!ok.length || mock || batchFails >= 2) return;
-  const q = `[out:json][timeout:60];(${ok.map((c) => inner(aptQuery(pos[c][0], pos[c][1]))).join("")});out geom;`;
+  const q = `[out:json][timeout:180];(${ok.map((c) => inner(aptQuery(pos[c][0], pos[c][1]))).join("")});out geom;`;
   for (const u of MIRRORS) {
     try { if (u.includes("overpass-api.de")) await slot();
-      const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 60000);
+      const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), TMO);
       const r = await fetch(u, { method: "POST", body: new URLSearchParams({ data: q }), headers: { Accept: "application/json" }, signal: ctl.signal }); clearTimeout(tm);
       if (!r.ok) { await sleep(5000); continue; }
       const j = await r.json();
@@ -70,7 +75,7 @@ const kept: Record<string, AptData> = {}; let keptN = 0;
 for (const a of (prev?.airports ?? []) as AptData[]) { const c = (a as any).icao ?? (a as any).id; if (!c || !list.includes(c)) continue; const ck = checkApt(a, rwRef[c], []); if (ck.ok) { kept[c] = a; checked[c] = { r: "in", why: `runways checked, largest difference ${Math.round(ck.worst)} m`, day: checked[c]?.day ?? day }; } }
 const recentOut = (c: string) => checked[c]?.r === "out" && (Date.parse(day) - Date.parse(checked[c].day)) < 30 * 86400000;
 list = [...list.filter((c) => !kept[c] && !recentOut(c)), ...list.filter((c) => kept[c] || recentOut(c))];   // new work first
-const T0 = Date.now(); let stopped = 0;
+let stopped = 0;
 for (const [n, c] of list.entries()) {
   if (!mock && Date.now() - T0 > 260 * 60000 && !kept[c] && !recentOut(c)) { stopped++; rows.push(`| ${c} | ${pos[c]?.[2] ?? "—"} | left out | not reached (time limit), next run | | | |`); continue; }   // publish what is done before the job's 5-hour limit
   const p = pos[c]; if (!p) { rows.push(`| ${c} | — | left out | not in the airport position list | | | |`); miss++; continue; }
