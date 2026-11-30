@@ -37,11 +37,27 @@ function hit(u: string, ok: boolean) { if (ok) { strikes[u] = 0; return; } strik
    when the Overpass servers fail, the airport is downloaded from the main OpenStreetMap API instead (GET map.json for the same box,
    limit 50,000 nodes — a dense box answers HTTP 400 and stays left out). Ways and nodes are turned into the same "out geom" elements,
    with the same tag filter as the Overpass query, so compact() and the runway check are unchanged. One request at a time, 2 s apart. */
-async function osmApi(lat: number, lon: number): Promise<{ j: any; why: string }> { const [s0, w0, n0, e0] = boxOf(lat, lon);
+/* R10 (Samy 30 Nov 20:05, approved): run of 30 Nov (R9): the API answered HTTP 400 "box too dense" for almost every airport (limit 50,000 nodes).
+   A dense box is now split into 4 quarters, again and again down to 1/64 of the box; the pieces are joined (each node and way once) and turned
+   into the same "out geom" elements. One request at a time, 2 s apart; at most 64 requests per airport. */
+async function osmTile(s0: number, w0: number, n0: number, e0: number): Promise<{ j: any; st: number; why: string }> {
   try { await sleep(2000); const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 120000);
-    const r = await fetch(`https://api.openstreetmap.org/api/0.6/map.json?bbox=${w0.toFixed(4)},${s0.toFixed(4)},${e0.toFixed(4)},${n0.toFixed(4)}`, { headers: { Accept: "application/json", "User-Agent": "ppbrief-airport-pack/1 (open data pack; github.com/" + REPO + ")" }, signal: ctl.signal }); clearTimeout(tm);
-    if (!r.ok) return { j: null, why: `OSM API HTTP ${r.status}${r.status === 400 ? " (box too dense)" : ""}` }; return { j: fromOsmApi(await r.json()), why: "" };
-  } catch (e: any) { return { j: null, why: `OSM API ${e?.name === "AbortError" ? "timeout" : "error"}` }; } }
+    const r = await fetch(`https://api.openstreetmap.org/api/0.6/map.json?bbox=${w0.toFixed(5)},${s0.toFixed(5)},${e0.toFixed(5)},${n0.toFixed(5)}`, { headers: { Accept: "application/json", "User-Agent": "ppbrief-airport-pack/1 (open data pack; github.com/" + REPO + ")" }, signal: ctl.signal }); clearTimeout(tm);
+    if (!r.ok) return { j: null, st: r.status, why: `OSM API HTTP ${r.status}${r.status === 400 ? " (box too dense)" : ""}` }; return { j: await r.json(), st: 200, why: "" };
+  } catch (e: any) { return { j: null, st: 0, why: `OSM API ${e?.name === "AbortError" ? "timeout" : "error"}` }; } }
+async function osmApi(lat: number, lon: number): Promise<{ j: any; why: string }> { const [s0, w0, n0, e0] = boxOf(lat, lon);
+  const seen = new Set<string>(); const els: any[] = []; let n = 0, ts = "";
+  const grab = async (s: number, w: number, nn: number, e: number, depth: number): Promise<string> => {
+    if (++n > 64) return "OSM API: more than 64 pieces needed";
+    const t = await osmTile(s, w, nn, e);
+    if (t.j) { ts = ts || t.j.osm3s?.timestamp_osm_base || t.j.timestamp || ""; for (const x of t.j.elements ?? []) { const k = `${x.type}${x.id}`; if (!seen.has(k)) { seen.add(k); els.push(x); } } return ""; }
+    if (t.st !== 400 || depth >= 3) return t.st === 400 ? "OSM API HTTP 400 (box too dense even at 1/64)" : t.why;
+    const my = (s + nn) / 2, mx = (w + e) / 2;
+    for (const [a, b, c, d] of [[s, w, my, mx], [s, mx, my, e], [my, w, nn, mx], [my, mx, nn, e]]) { const why = await grab(a, b, c, d, depth + 1); if (why) return why; }
+    return ""; };
+  const why = await grab(s0, w0, n0, e0, 0); if (why) return { j: null, why };
+  console.log(`OSM API: ${n} request(s), ${els.length} elements`);
+  return { j: fromOsmApi({ elements: els, osm3s: { timestamp_osm_base: ts } }), why: "" }; }
 async function get(icao: string, lat: number, lon: number): Promise<{ j: any; why: string }> { const a = await getOverpass(icao, lat, lon); if (a.j || mock) return a; const b = await osmApi(lat, lon); return b.j ? b : { j: null, why: `${a.why}; ${b.why}` }; }
 async function getOverpass(icao: string, lat: number, lon: number): Promise<{ j: any; why: string }> {
   if (mock) { const f = `${mock}/${icao}.json`; return existsSync(f) ? { j: JSON.parse(readFileSync(f, "utf8")), why: "" } : { j: null, why: "no mock file" }; }
