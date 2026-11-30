@@ -40,10 +40,18 @@ function hit(u: string, ok: boolean) { if (ok) { strikes[u] = 0; return; } strik
 /* R10 (Samy 30 Nov 20:05, approved): run of 30 Nov (R9): the API answered HTTP 400 "box too dense" for almost every airport (limit 50,000 nodes).
    A dense box is now split into 4 quarters, again and again down to 1/64 of the box; the pieces are joined (each node and way once) and turned
    into the same "out geom" elements. One request at a time, 2 s apart; at most 64 requests per airport. */
-async function osmTile(s0: number, w0: number, n0: number, e0: number): Promise<{ j: any; st: number; why: string }> {
-  try { await sleep(2000); const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 120000);
+/* R11 (Samy 30 Nov 22:33 "make it work"; run of 30 Nov R10: 77 airports, 65 failed on HTTP 429 "too many requests"): a 429 is not a failure —
+   the build waits as long as the server asks (Retry-After, else 60 s, at most 5 min) and tries the same piece again, up to 4 times; after each 429
+   the spacing between requests grows (2 s -> up to 10 s) for the rest of the run, so the server is not asked faster than it allows. */
+let osmGap = 2000;
+async function osmTile(s0: number, w0: number, n0: number, e0: number, tries = 0): Promise<{ j: any; st: number; why: string }> {
+  const r0 = await osmTile1(s0, w0, n0, e0);
+  if (r0.st === 429 && tries < 4) { const wait = Math.min(300, Math.max(60, (r0 as any).retry ?? 60)) * 1000; osmGap = Math.min(10000, osmGap + 2000); console.log(`OSM API 429: waiting ${wait / 1000} s, then every ${osmGap / 1000} s`); await sleep(wait); return osmTile(s0, w0, n0, e0, tries + 1); }
+  return r0; }
+async function osmTile1(s0: number, w0: number, n0: number, e0: number): Promise<{ j: any; st: number; why: string; retry?: number }> {
+  try { await sleep(osmGap); const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 120000);
     const r = await fetch(`https://api.openstreetmap.org/api/0.6/map.json?bbox=${w0.toFixed(5)},${s0.toFixed(5)},${e0.toFixed(5)},${n0.toFixed(5)}`, { headers: { Accept: "application/json", "User-Agent": "ppbrief-airport-pack/1 (open data pack; github.com/" + REPO + ")" }, signal: ctl.signal }); clearTimeout(tm);
-    if (!r.ok) return { j: null, st: r.status, why: `OSM API HTTP ${r.status}${r.status === 400 ? " (box too dense)" : ""}` }; return { j: await r.json(), st: 200, why: "" };
+    if (!r.ok) return { j: null, st: r.status, why: `OSM API HTTP ${r.status}${r.status === 400 ? " (box too dense)" : r.status === 429 ? " (too many requests)" : ""}`, retry: +(r.headers.get("retry-after") ?? "") || undefined }; return { j: await r.json(), st: 200, why: "" };
   } catch (e: any) { return { j: null, st: 0, why: `OSM API ${e?.name === "AbortError" ? "timeout" : "error"}` }; } }
 async function osmApi(lat: number, lon: number): Promise<{ j: any; why: string }> { const [s0, w0, n0, e0] = boxOf(lat, lon);
   const seen = new Set<string>(); const els: any[] = []; let n = 0, ts = "";
