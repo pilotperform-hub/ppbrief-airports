@@ -1,6 +1,6 @@
-# Airport pack "bank" — 2026-11-30
+# Airport pack "bank" — 2026-12-01
 
-Built 2026-11-30T19:42:08.877Z · 122 airports in (109 kept from earlier runs) · 33 left out by the runway check · 12 not downloaded · 0 not reached (time limit) · 0.8 MB
+Built 2026-12-01T03:34:13.757Z · 127 airports in (122 kept from earlier runs) · 36 left out by the runway check · 4 not downloaded · 0 not reached (time limit) · 0.8 MB
 
 Map data © OpenStreetMap contributors (ODbL). Familiarisation only, never for navigation or taxiing.
 
@@ -9,33 +9,18 @@ Taxiways a NOTAM closes but the map does not have are flagged by the app for eac
 
 | ICAO | Name | Pack | Why | Taxiway lines | Named taxiways | Stands |
 |---|---|---|---|---|---|---|
-| KLAX | Los Angeles International Airport | left out | download failed (overpass.private.coffee timeout; OSM API HTTP 400 (box too dense even at 1/64)) | | | |
-| HDAM | Djibouti-Ambouli Airport | left out | download failed (overpass.private.coffee HTTP 504; OSM API HTTP 400 (box too dense even at 1/64)) | | | |
-| LFBO | Toulouse-Blagnac Airport | left out | download failed (overpass.private.coffee timeout; OSM API HTTP 400 (box too dense even at 1/64)) | | | |
-| KCLT | Charlotte Douglas International Airport | in | runways checked, largest difference 4 m | 549 | 85 | 265 |
-| SBKP | Viracopos International Airport | in | runways checked, largest difference 4 m | 91 | 25 | 130 |
-| SBGL | Rio de Janeiro Galeão – Tom Jobim International Airport | in | runways checked, largest difference 5 m | 449 | 121 | 440 |
-| SBRF | Recife/Guararapes - Gilberto Freyre International Airport | left out | download failed (all map servers resting; OSM API HTTP 400 (box too dense even at 1/64)) | | | |
-| UTAA | Ashgabat International Airport | left out | download failed (all map servers resting; OSM API HTTP 400 (box too dense even at 1/64)) | | | |
-| LEVC | Valencia Airport | left out | download failed (overpass.kumi.systems HTTP 504; OSM API HTTP 400 (box too dense even at 1/64)) | | | |
-| LEBL | Josep Tarradellas Barcelona-El Prat Airport | left out | download failed (overpass.private.coffee timeout; OSM API HTTP 400 (box too dense even at 1/64)) | | | |
+| KLAX | Los Angeles International Airport | in | runways checked, largest difference 1 m | 403 | 85 | 311 |
+| HDAM | Djibouti-Ambouli Airport | left out | download failed (overpass.private.coffee timeout; OSM API HTTP 400 (box too dense even at 1/64)) | | | |
+| LFBO | Toulouse-Blagnac Airport | in | runways checked, largest difference 4 m | 260 | 66 | 82 |
+| SBRF | Recife/Guararapes - Gilberto Freyre International Airport | left out | runway check: runway 18/36 has no position in the runway list | 82 | 14 | 54 |
+| UTAA | Ashgabat International Airport | in | runways checked, largest difference 4 m | 130 | 47 | 110 |
+| LEVC | Valencia Airport | in | runways checked, largest difference 1 m | 105 | 28 | 111 |
+| LEBL | Josep Tarradellas Barcelona-El Prat Airport | left out | runway check: runway 06L/24R ends are 429 m along the runway from the runway list | 484 | 189 | 262 |
 | SBBR | Presidente Juscelino Kubitschek International Airport | left out | download failed (overpass.private.coffee timeout; OSM API HTTP 400 (box too dense even at 1/64)) | | | |
-| RJAA | Narita International Airport | in | runways checked, largest difference 22 m | 591 | 103 | 332 |
-| EDDH | Hamburg Helmut Schmidt Airport | left out | download failed (all map servers resting; OSM API: more than 64 pieces needed) | | | |
-| WADD | Denpasar I Gusti Ngurah Rai International Airport | in | runways checked, largest difference 26 m | 201 | 11 | 40 |
-| RCKH | Kaohsiung International Airport | in | runways checked, largest difference 9 m | 43 | 13 | 15 |
-| YPDN | Darwin International Airport / RAAF Darwin | in | runways checked, largest difference 38 m | 260 | 38 | 68 |
-| RPLC | Clark International Airport / Clark Air Base | left out | download failed (overpass.private.coffee timeout; OSM API HTTP 400 (box too dense even at 1/64)) | | | |
-| VVTS | Tan Son Nhat International Airport | in | runways checked, largest difference 18 m | 117 | 16 | 88 |
-| GMFF | Fes Saïss International Airport | in | runways checked, largest difference 5 m | 30 | 6 | 17 |
-| LEMG | Málaga-Costa del Sol Airport | left out | download failed (overpass.private.coffee timeout; OSM API HTTP 400 (box too dense even at 1/64)) | | | |
-| LBSF | Sofia Airport | left out | runway check: runway 09/27 ends are 409 m along the runway from the runway list | 294 | 16 | 13 |
-| UWKD | Kazan International Airport | in | runways checked, largest difference 5 m | 152 | 10 | 0 |
-| VGEG | Shah Amanat International Airport | in | runways checked, largest difference 7 m | 32 | 6 | 10 |
-| LPPT | Lisbon Humberto Delgado Airport | left out | download failed (overpass.kumi.systems HTTP 504; OSM API HTTP 400 (box too dense even at 1/64)) | | | |
-| VOMM | Chennai International Airport | left out | runway check: runway 12/30 ends are 1191 m along the runway from the runway list | 95 | 19 | 0 |
-| VOBL | Kempegowda International Airport Bengaluru | in | runways checked, largest difference 4 m | 171 | 40 | 118 |
-| LFLL | Lyon Saint-Exupéry Airport | in | runways checked, largest difference 2 m | 108 | 35 | 73 |
+| EDDH | Hamburg Helmut Schmidt Airport | left out | download failed (overpass.private.coffee timeout; OSM API: more than 64 pieces needed) | | | |
+| RPLC | Clark International Airport / Clark Air Base | left out | runway check: runway 02R/20L is missing from the map data | 110 | 19 | 95 |
+| LEMG | Málaga-Costa del Sol Airport | in | runways checked, largest difference 5 m | 219 | 56 | 130 |
+| LPPT | Lisbon Humberto Delgado Airport | left out | download failed (overpass.kumi.systems timeout; OSM API HTTP 400 (box too dense even at 1/64)) | | | |
 | OTHH | Hamad International Airport | in | runways checked, largest difference 8 m (kept from 2026-11-30) | 744 | 98 | 250 |
 | OEJN | King Abdulaziz International Airport | in | runways checked, largest difference 4 m (kept from 2026-11-30) | 325 | 74 | 0 |
 | DNMM | Murtala Muhammed International Airport | in | runways checked, largest difference 51 m (kept from 2026-11-28) | 129 | 25 | 30 |
@@ -151,6 +136,9 @@ Taxiways a NOTAM closes but the map does not have are flagged by the app for eac
 | UZTT | Tashkent International Airport | left out | runway check (2026-11-30): no independent runway list for this airport | | | |
 | LPLA | Lajes Airport | in | runways checked, largest difference 2 m (kept from 2026-11-30) | 180 | 11 | 8 |
 | LDZA | Zagreb Franjo Tuđman International Airport | in | runways checked, largest difference 3 m (kept from 2026-11-30) | 30 | 12 | 24 |
+| KCLT | Charlotte Douglas International Airport | in | runways checked, largest difference 4 m (kept from 2026-11-30) | 549 | 85 | 265 |
+| SBKP | Viracopos International Airport | in | runways checked, largest difference 4 m (kept from 2026-11-30) | 91 | 25 | 130 |
+| SBGL | Rio de Janeiro Galeão – Tom Jobim International Airport | in | runways checked, largest difference 5 m (kept from 2026-11-30) | 449 | 121 | 440 |
 | EDDB | Berlin Brandenburg Airport | in | runways checked, largest difference 1 m (kept from 2026-11-28) | 405 | 54 | 182 |
 | ZGGG | Guangzhou Baiyun International Airport | in | runways checked, largest difference 53 m (kept from 2026-11-30) | 968 | 204 | 35 |
 | WMKJ | Senai International Airport | left out | runway check (2026-11-30): runway 16/34 ends are 426 m along the runway from the runway list | | | |
@@ -171,8 +159,20 @@ Taxiways a NOTAM closes but the map does not have are flagged by the app for eac
 | CYQX | Gander International Airport | in | runways checked, largest difference 36 m (kept from 2026-11-28) | 17 | 7 | 11 |
 | KMCO | Orlando International Airport | left out | runway check (2026-11-30): runway 17L/35R is missing from the map data | | | |
 | SBCF | Tancredo Neves International Airport | in | runways checked, largest difference 7 m (kept from 2026-11-30) | 73 | 17 | 166 |
+| RJAA | Narita International Airport | in | runways checked, largest difference 22 m (kept from 2026-11-30) | 591 | 103 | 332 |
+| WADD | Denpasar I Gusti Ngurah Rai International Airport | in | runways checked, largest difference 26 m (kept from 2026-11-30) | 201 | 11 | 40 |
 | HEAX | Alexandria International Airport | left out | runway check (2026-11-30): no independent runway list for this airport | | | |
+| RCKH | Kaohsiung International Airport | in | runways checked, largest difference 9 m (kept from 2026-11-30) | 43 | 13 | 15 |
+| YPDN | Darwin International Airport / RAAF Darwin | in | runways checked, largest difference 38 m (kept from 2026-11-30) | 260 | 38 | 68 |
+| VVTS | Tan Son Nhat International Airport | in | runways checked, largest difference 18 m (kept from 2026-11-30) | 117 | 16 | 88 |
 | EGSS | London Stansted Airport | in | runways checked, largest difference 0 m (kept from 2026-11-28) | 142 | 37 | 165 |
 | GMMX | Marrakesh Menara Airport | in | runways checked, largest difference 8 m (kept from 2026-11-28) | 107 | 37 | 128 |
+| GMFF | Fes Saïss International Airport | in | runways checked, largest difference 5 m (kept from 2026-11-30) | 30 | 6 | 17 |
+| LBSF | Sofia Airport | left out | runway check (2026-11-30): runway 09/27 ends are 409 m along the runway from the runway list | | | |
+| UWKD | Kazan International Airport | in | runways checked, largest difference 5 m (kept from 2026-11-30) | 152 | 10 | 0 |
+| VGEG | Shah Amanat International Airport | in | runways checked, largest difference 7 m (kept from 2026-11-30) | 32 | 6 | 10 |
 | LPAZ | Santa Maria Airport | in | runways checked, largest difference 6 m (kept from 2026-11-30) | 26 | 3 | 11 |
+| VOMM | Chennai International Airport | left out | runway check (2026-11-30): runway 12/30 ends are 1191 m along the runway from the runway list | | | |
+| VOBL | Kempegowda International Airport Bengaluru | in | runways checked, largest difference 4 m (kept from 2026-11-30) | 171 | 40 | 118 |
 | DAAG | Houari Boumediene Airport | in | runways checked, largest difference 4 m (kept from 2026-11-28) | 156 | 42 | 89 |
+| LFLL | Lyon Saint-Exupéry Airport | in | runways checked, largest difference 2 m (kept from 2026-11-30) | 108 | 35 | 73 |
