@@ -51,7 +51,8 @@ async function osmTile(s0: number, w0: number, n0: number, e0: number, tries = 0
 async function osmTile1(s0: number, w0: number, n0: number, e0: number): Promise<{ j: any; st: number; why: string; retry?: number }> {
   try { await sleep(osmGap); const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 120000);
     const r = await fetch(`https://api.openstreetmap.org/api/0.6/map.json?bbox=${w0.toFixed(5)},${s0.toFixed(5)},${e0.toFixed(5)},${n0.toFixed(5)}`, { headers: { Accept: "application/json", "User-Agent": "ppbrief-airport-pack/1 (open data pack; github.com/" + REPO + ")" }, signal: ctl.signal }); clearTimeout(tm);
-    if (!r.ok) return { j: null, st: r.status, why: `OSM API HTTP ${r.status}${r.status === 400 ? " (box too dense)" : r.status === 429 ? " (too many requests)" : ""}`, retry: +(r.headers.get("retry-after") ?? "") || undefined }; return { j: await r.json(), st: 200, why: "" };
+    if (!r.ok) { const body = (await r.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 160); if (r.status === 400) console.log(`OSM API 400 body: ${body}`);   /* R12 (1 Dec): log what the server actually says — "too dense" was assumed */
+      return { j: null, st: r.status, why: `OSM API HTTP ${r.status}${r.status === 400 ? ` (${body || "no reason given"})` : r.status === 429 ? " (too many requests)" : ""}`, retry: +(r.headers.get("retry-after") ?? "") || undefined }; } return { j: await r.json(), st: 200, why: "" };
   } catch (e: any) { return { j: null, st: 0, why: `OSM API ${e?.name === "AbortError" ? "timeout" : "error"}` }; } }
 async function osmApi(lat: number, lon: number): Promise<{ j: any; why: string }> { const [s0, w0, n0, e0] = boxOf(lat, lon);
   const seen = new Set<string>(); const els: any[] = []; let n = 0, ts = "";
@@ -59,7 +60,7 @@ async function osmApi(lat: number, lon: number): Promise<{ j: any; why: string }
     if (++n > 64) return "OSM API: more than 64 pieces needed";
     const t = await osmTile(s, w, nn, e);
     if (t.j) { ts = ts || t.j.osm3s?.timestamp_osm_base || t.j.timestamp || ""; for (const x of t.j.elements ?? []) { const k = `${x.type}${x.id}`; if (!seen.has(k)) { seen.add(k); els.push(x); } } return ""; }
-    if (t.st !== 400 || depth >= 3) return t.st === 400 ? "OSM API HTTP 400 (box too dense even at 1/64)" : t.why;
+    if (t.st !== 400 || depth >= 3) return t.why + (t.st === 400 ? " — still at 1/64" : "");
     const my = (s + nn) / 2, mx = (w + e) / 2;
     for (const [a, b, c, d] of [[s, w, my, mx], [s, mx, my, e], [my, w, nn, mx], [my, mx, nn, e]]) { const why = await grab(a, b, c, d, depth + 1); if (why) return why; }
     return ""; };
