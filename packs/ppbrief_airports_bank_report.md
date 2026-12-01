@@ -1,6 +1,6 @@
 # Airport pack "bank" — 2026-12-01
 
-Built 2026-12-01T17:21:57.842Z · 128 airports in (128 kept from earlier runs) · 37 left out by the runway check · 2 not downloaded · 0 not reached (time limit) · 0.8 MB
+Built 2026-12-01T23:14:26.406Z · 130 airports in (128 kept from earlier runs) · 37 left out by the runway check · 0 not downloaded · 0 not reached (time limit) · 0.8 MB
 
 Map data © OpenStreetMap contributors (ODbL). Familiarisation only, never for navigation or taxiing.
 
@@ -9,8 +9,8 @@ Taxiways a NOTAM closes but the map does not have are flagged by the app for eac
 
 | ICAO | Name | Pack | Why | Taxiway lines | Named taxiways | Stands |
 |---|---|---|---|---|---|---|
-| SBBR | Presidente Juscelino Kubitschek International Airport | left out | download failed (overpass.private.coffee timeout; OSM API HTTP 400 (You requested too many nodes (limit is 50000). Either request a smaller area, or use planet.osm) — still at 1/64) | | | |
-| LPPT | Lisbon Humberto Delgado Airport | left out | download failed (overpass.private.coffee timeout; OSM API HTTP 400 (You requested too many nodes (limit is 50000). Either request a smaller area, or use planet.osm) — still at 1/64) | | | |
+| SBBR | Presidente Juscelino Kubitschek International Airport | in | runways checked, largest difference 33 m | 351 | 32 | 215 |
+| LPPT | Lisbon Humberto Delgado Airport | in | runways checked, largest difference 1 m | 138 | 56 | 186 |
 | OTHH | Hamad International Airport | in | runways checked, largest difference 8 m (kept from 2026-11-30) | 744 | 98 | 250 |
 | OEJN | King Abdulaziz International Airport | in | runways checked, largest difference 4 m (kept from 2026-11-30) | 325 | 74 | 0 |
 | DNMM | Murtala Muhammed International Airport | in | runways checked, largest difference 51 m (kept from 2026-11-28) | 129 | 25 | 30 |
