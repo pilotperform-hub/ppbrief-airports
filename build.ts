@@ -113,7 +113,9 @@ const prev: any = (() => { try { return existsSync(prevF) && !arg("--fresh") ? J
 const checked: Record<string, { r: "in" | "out"; why: string; day: string }> = { ...(prev?.checked ?? {}) };
 const kept: Record<string, AptData> = {}; let keptN = 0;
 for (const a of (prev?.airports ?? []) as AptData[]) { const c = (a as any).icao ?? (a as any).id; if (!c || !list.includes(c)) continue; const ck = checkApt(a, rwRef[c], []); if (ck.ok) { kept[c] = a; checked[c] = { r: "in", why: `runways checked, largest difference ${Math.round(ck.worst)} m`, day: checked[c]?.day ?? day }; } }
-const recentOut = (c: string) => checked[c]?.r === "out" && (Date.parse(day) - Date.parse(checked[c].day)) < 30 * 86400000;
+/* RA1b (2 Dec): a refusal is kept 30 days only under the same runway check; when the check changes (CHECK_V), every refused airport is tried again */
+const CHECK_V = "RA1";
+const recentOut = (c: string) => checked[c]?.r === "out" && (checked[c] as any).v === CHECK_V && (Date.parse(day) - Date.parse(checked[c].day)) < 30 * 86400000;
 list = [...list.filter((c) => !kept[c] && !recentOut(c)), ...list.filter((c) => kept[c] || recentOut(c))];   // new work first
 let stopped = 0;
 for (const [n, c] of list.entries()) {
@@ -126,7 +128,7 @@ for (const [n, c] of list.entries()) {
   if (!j) { rows.push(`| ${c} | ${p[2]} | left out | download failed (${why}) | | | |`); miss++; console.log(`${n + 1}/${list.length} ${c} not downloaded — ${why}`); continue; }
   const d = compact(c, j); const ck = checkApt(d, rwRef[c], []);
   const tw = d.tw.length, named = new Set(d.tw.filter((t) => t.ref).map((t) => t.ref)).size, st = d.st?.length ?? 0;
-  if (!ck.ok) { rows.push(`| ${c} | ${p[2]} | left out | runway check: ${ck.why} | ${tw} | ${named} | ${st} |`); fail++; checked[c] = { r: "out", why: ck.why, day }; }
+  if (!ck.ok) { rows.push(`| ${c} | ${p[2]} | left out | runway check: ${ck.why} | ${tw} | ${named} | ${st} |`); fail++; checked[c] = { r: "out", why: ck.why, day, v: CHECK_V } as any; }
   else { out.push(d); checked[c] = { r: "in", why: `runways checked, largest difference ${Math.round(ck.worst)} m`, day }; rows.push(`| ${c} | ${p[2]} | in | runways checked, largest difference ${Math.round(ck.worst)} m | ${tw} | ${named} | ${st} |`); }
   console.log(`${n + 1}/${list.length} ${c} ${ck.ok ? "in" : "out — " + ck.why}`);
   if (!mock) await sleep(1000);   // polite to the public Overpass servers
