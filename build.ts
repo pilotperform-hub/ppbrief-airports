@@ -54,20 +54,25 @@ async function osmTile1(s0: number, w0: number, n0: number, e0: number): Promise
     if (!r.ok) { const body = (await r.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 160); if (r.status === 400) console.log(`OSM API 400 body: ${body}`);   /* R12 (1 Dec): log what the server actually says — "too dense" was assumed */
       return { j: null, st: r.status, why: `OSM API HTTP ${r.status}${r.status === 400 ? ` (${body || "no reason given"})` : r.status === 429 ? " (too many requests)" : ""}`, retry: +(r.headers.get("retry-after") ?? "") || undefined }; } return { j: await r.json(), st: 200, why: "" };
   } catch (e: any) { return { j: null, st: 0, why: `OSM API ${e?.name === "AbortError" ? "timeout" : "error"}` }; } }
-async function osmApi(lat: number, lon: number): Promise<{ j: any; why: string }> { const [s0, w0, n0, e0] = boxOf(lat, lon);
+/* R13 (Samy 2 Dec 02:12 "go ahead"; SBBR and LPPT "still at 1/64"): the fixed 13 km square takes in the city next to the airport, so even 1/64
+   pieces were over 50,000 points. The OSM API box is now the runways' own extent (runway list) plus about 2 km; splitting may go to 1/256. */
+function rwBox(icao: string): number[] | null { const ps = (rwRef[icao] ?? []).flatMap((x: any) => [x[2], x[3]]).filter((p: any) => Array.isArray(p) && p.length === 2);
+  if (!ps.length) return null; const la = ps.map((p: any) => p[0]), lo = ps.map((p: any) => p[1]); const mla = (Math.min(...la) + Math.max(...la)) / 2, dy = 0.018, dx = 0.018 / Math.max(0.3, Math.cos(mla * Math.PI / 180));
+  return [Math.min(...la) - dy, Math.min(...lo) - dx, Math.max(...la) + dy, Math.max(...lo) + dx]; }
+async function osmApi(lat: number, lon: number, icao = ""): Promise<{ j: any; why: string }> { const [s0, w0, n0, e0] = rwBox(icao) ?? boxOf(lat, lon);
   const seen = new Set<string>(); const els: any[] = []; let n = 0, ts = "";
   const grab = async (s: number, w: number, nn: number, e: number, depth: number): Promise<string> => {
-    if (++n > 64) return "OSM API: more than 64 pieces needed";
+    if (++n > 340) return "OSM API: more than 340 pieces needed";
     const t = await osmTile(s, w, nn, e);
     if (t.j) { ts = ts || t.j.osm3s?.timestamp_osm_base || t.j.timestamp || ""; for (const x of t.j.elements ?? []) { const k = `${x.type}${x.id}`; if (!seen.has(k)) { seen.add(k); els.push(x); } } return ""; }
-    if (t.st !== 400 || depth >= 3) return t.why + (t.st === 400 ? " — still at 1/64" : "");
+    if (t.st !== 400 || depth >= 4) return t.why + (t.st === 400 ? " — still at 1/256" : "");
     const my = (s + nn) / 2, mx = (w + e) / 2;
     for (const [a, b, c, d] of [[s, w, my, mx], [s, mx, my, e], [my, w, nn, mx], [my, mx, nn, e]]) { const why = await grab(a, b, c, d, depth + 1); if (why) return why; }
     return ""; };
   const why = await grab(s0, w0, n0, e0, 0); if (why) return { j: null, why };
   console.log(`OSM API: ${n} request(s), ${els.length} elements`);
   return { j: fromOsmApi({ elements: els, osm3s: { timestamp_osm_base: ts } }), why: "" }; }
-async function get(icao: string, lat: number, lon: number): Promise<{ j: any; why: string }> { const a = await getOverpass(icao, lat, lon); if (a.j || mock) return a; const b = await osmApi(lat, lon); return b.j ? b : { j: null, why: `${a.why}; ${b.why}` }; }
+async function get(icao: string, lat: number, lon: number): Promise<{ j: any; why: string }> { const a = await getOverpass(icao, lat, lon); if (a.j || mock) return a; const b = await osmApi(lat, lon, icao); return b.j ? b : { j: null, why: `${a.why}; ${b.why}` }; }
 async function getOverpass(icao: string, lat: number, lon: number): Promise<{ j: any; why: string }> {
   if (mock) { const f = `${mock}/${icao}.json`; return existsSync(f) ? { j: JSON.parse(readFileSync(f, "utf8")), why: "" } : { j: null, why: "no mock file" }; }
   let why = "all map servers resting";   /* R9: no waiting for a resting server — the OSM API is tried instead */

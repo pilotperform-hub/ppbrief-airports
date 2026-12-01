@@ -61,6 +61,7 @@ const ends = (r: RwRef) => [norm(r[0]), norm(r[1])];
 /* the accuracy gate */
 export function checkApt(d: AptData, ref: RwRef[] | undefined, planned: string[]): { ok: boolean; why: string; worst: number } {
   if (!ref || !ref.length) return { ok: false, why: "no independent runway list for this airport", worst: 0 };
+  let alongMax = 0;
   let worst = 0;
   const near = d.rw.filter((r) => ref.some((x) => x[2] && dist(r.c[0], x[2]) < 8000));
   for (const x of ref) {
@@ -82,10 +83,13 @@ export function checkApt(d: AptData, ref: RwRef[] | undefined, planned: string[]
     worst = Math.max(worst, side);
     if (side > 100) /* side limit raised from 40 m, approved by Samy 28 Nov (run 5: CYYT 91 m, DGAA 45 m, DIAP 51 m) */ return { ok: false, why: `runway ${x[0]}/${x[1]} lies ${Math.round(side)} m to the side of the runway list`, worst };
     if (hd > 2) return { ok: false, why: `runway ${x[0]}/${x[1]} points ${hd.toFixed(1)}° away from the runway list`, worst };
-    if (along > 400) return { ok: false, why: `runway ${x[0]}/${x[1]} ends are ${Math.round(along)} m along the runway from the runway list`, worst };
+    /* RA1 (Samy 2 Dec 02:12 "go ahead"): an offset only ALONG the runway (displaced threshold, extension, data convention) is accepted up to 1,500 m
+       and said under the diagram; sideways (100 m) and direction (2°) stay strict — those mean wrong data */
+    if (along > 1500) return { ok: false, why: `runway ${x[0]}/${x[1]} ends are ${Math.round(along)} m along the runway from the runway list`, worst };
+    if (along > 400) alongMax = Math.max(alongMax, along);
   }
   for (const p of planned.map(norm).filter(Boolean)) if (!ref.some((x) => ends(x).includes(p))) return { ok: false, why: `our runway ${p} is not in the runway list`, worst };
-  return { ok: true, why: "", worst };
+  return { ok: true, why: alongMax > 0 ? `runway ends on this map differ from the runway list by up to ${Math.round(alongMax / 10) * 10} m along the runway (displaced threshold or extension?) — familiarisation only` : "", worst };
 }
 
 /* NOTAM closures at this airport, active at our time (validity and simple day/time schedules) */
