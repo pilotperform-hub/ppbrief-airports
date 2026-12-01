@@ -1,6 +1,6 @@
 # Airport pack "bank" — 2026-12-01
 
-Built 2026-12-01T06:31:06.840Z · 128 airports in (127 kept from earlier runs) · 37 left out by the runway check · 2 not downloaded · 0 not reached (time limit) · 0.8 MB
+Built 2026-12-01T17:21:57.842Z · 128 airports in (128 kept from earlier runs) · 37 left out by the runway check · 2 not downloaded · 0 not reached (time limit) · 0.8 MB
 
 Map data © OpenStreetMap contributors (ODbL). Familiarisation only, never for navigation or taxiing.
 
@@ -9,9 +9,7 @@ Taxiways a NOTAM closes but the map does not have are flagged by the app for eac
 
 | ICAO | Name | Pack | Why | Taxiway lines | Named taxiways | Stands |
 |---|---|---|---|---|---|---|
-| HDAM | Djibouti-Ambouli Airport | in | runways checked, largest difference 6 m | 119 | 11 | 0 |
-| SBBR | Presidente Juscelino Kubitschek International Airport | left out | download failed (overpass.private.coffee HTTP 504; OSM API HTTP 400 (You requested too many nodes (limit is 50000). Either request a smaller area, or use planet.osm) — still at 1/64) | | | |
-| EDDH | Hamburg Helmut Schmidt Airport | left out | runway check: runway 15/33 ends are 446 m along the runway from the runway list | 161 | 39 | 103 |
+| SBBR | Presidente Juscelino Kubitschek International Airport | left out | download failed (overpass.private.coffee timeout; OSM API HTTP 400 (You requested too many nodes (limit is 50000). Either request a smaller area, or use planet.osm) — still at 1/64) | | | |
 | LPPT | Lisbon Humberto Delgado Airport | left out | download failed (overpass.private.coffee timeout; OSM API HTTP 400 (You requested too many nodes (limit is 50000). Either request a smaller area, or use planet.osm) — still at 1/64) | | | |
 | OTHH | Hamad International Airport | in | runways checked, largest difference 8 m (kept from 2026-11-30) | 744 | 98 | 250 |
 | OEJN | King Abdulaziz International Airport | in | runways checked, largest difference 4 m (kept from 2026-11-30) | 325 | 74 | 0 |
@@ -126,6 +124,7 @@ Taxiways a NOTAM closes but the map does not have are flagged by the app for eac
 | KSFO | San Francisco International Airport | in | runways checked, largest difference 1 m (kept from 2026-11-30) | 258 | 58 | 118 |
 | ZWWW | Ürümqi Tianshan International Airport | left out | runway check (2026-11-30): runway 07/25 is missing from the map data | | | |
 | OPKC | Jinnah International Airport | in | runways checked, largest difference 17 m (kept from 2026-11-30) | 109 | 12 | 15 |
+| HDAM | Djibouti-Ambouli Airport | in | runways checked, largest difference 6 m (kept from 2026-12-01) | 119 | 11 | 0 |
 | UZTT | Tashkent International Airport | left out | runway check (2026-11-30): no independent runway list for this airport | | | |
 | LPLA | Lajes Airport | in | runways checked, largest difference 2 m (kept from 2026-11-30) | 180 | 11 | 8 |
 | LFBO | Toulouse-Blagnac Airport | in | runways checked, largest difference 4 m (kept from 2026-12-01) | 260 | 66 | 82 |
@@ -158,6 +157,7 @@ Taxiways a NOTAM closes but the map does not have are flagged by the app for eac
 | KMCO | Orlando International Airport | left out | runway check (2026-11-30): runway 17L/35R is missing from the map data | | | |
 | SBCF | Tancredo Neves International Airport | in | runways checked, largest difference 7 m (kept from 2026-11-30) | 73 | 17 | 166 |
 | RJAA | Narita International Airport | in | runways checked, largest difference 22 m (kept from 2026-11-30) | 591 | 103 | 332 |
+| EDDH | Hamburg Helmut Schmidt Airport | left out | runway check (2026-12-01): runway 15/33 ends are 446 m along the runway from the runway list | | | |
 | WADD | Denpasar I Gusti Ngurah Rai International Airport | in | runways checked, largest difference 26 m (kept from 2026-11-30) | 201 | 11 | 40 |
 | HEAX | Alexandria International Airport | left out | runway check (2026-11-30): no independent runway list for this airport | | | |
 | RCKH | Kaohsiung International Airport | in | runways checked, largest difference 9 m (kept from 2026-11-30) | 43 | 13 | 15 |
