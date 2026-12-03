@@ -1,0 +1,14 @@
+name: Terrain probe
+on:
+  workflow_dispatch:
+    inputs:
+      apts: { description: "ICAO codes", required: true, default: "KBDL OEMA KSEA" }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install numpy pillow scipy
+      - run: python probe.py ${{ github.event.inputs.apts }}
