@@ -29,6 +29,7 @@ def fetch(t):
             c = get(Z + 1, 2 * x + dx, 2 * y + dy)
             if c is None: return t, None
             z11[dy * 256:(dy + 1) * 256, dx * 256:(dx + 1) * 256] = c
+    z11 = median_filter(z11, size=3, mode="nearest")   # 4 Dec: VHHH SW 5,561 ft (Lantau is 3,064 ft) survived the two-zoom check — a spike in the source itself; the 3x3 median at z11 (75 m) removes it and keeps real summits
     m11 = z11.reshape(256, 2, 256, 2).max(axis=(1, 3))
     return t, np.clip(np.minimum(e10, m11), -500, 9000).astype(np.int16)
 def main():
@@ -73,7 +74,7 @@ def main():
         for t, a in ex.map(fetch, sorted(need - set(CACHE))): CACHE[t] = a
         for icao in batch: process(icao)
         print("batch", b0, "tiles", len(need), flush=True)
-    json.dump({"src": "AWS Terrain Tiles (terrarium z10 confirmed by z11 — a cell counts only where both zoom levels agree; ~150 m grid, every cell within the radius) — public elevation model, not the chart MSA", "radius_nm": R_NM,
+    json.dump({"src": "AWS Terrain Tiles (terrarium z10 confirmed by z11 — a cell counts only where both zoom levels agree (z11 3x3 median against single-cell spikes); ~150 m grid, every cell within the radius) — public elevation model, not the chart MSA", "radius_nm": R_NM,
                "sectors": ["N", "NE", "E", "SE", "S", "SW", "W", "NW"], "skipped": skipped, "apt": out}, open("terrain_25nm.json", "w"), separators=(",", ":"))
     print("done", len(out), "skipped", skipped)
     for k in ("VHHH", "OTHH", "LXGB", "DAAG", "LOWI", "EGLL"): print("check", k, out.get(k))
