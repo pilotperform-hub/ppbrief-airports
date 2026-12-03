@@ -24,10 +24,9 @@ def main():
     need = set(); dlat = R_NM / 60
     for lat, lon in apts.values():
         dlon = dlat / max(0.2, math.cos(math.radians(lat)))
-        for a in (lat - dlat, lat + dlat):
-            for o in (lon - dlon, lon + dlon):
-                x, y = tile_xy(max(-84, min(84, a)), o); need.add((int(x) % 2 ** Z, int(y)))
-        x, y = tile_xy(lat, lon); need.add((int(x) % 2 ** Z, int(y)))
+        x0, y0 = tile_xy(min(84, lat + dlat), lon - dlon); x1, y1 = tile_xy(max(-84, lat - dlat), lon + dlon)
+        for ty in range(int(y0), int(y1) + 1):
+            for tx in range(int(math.floor(x0)), int(math.floor(x1)) + 1): need.add((tx % 2 ** Z, ty))   # every tile of the box, not only its corners
     print("airports", len(apts), "tiles", len(need), flush=True)
     with cf.ThreadPoolExecutor(32) as ex:
         for t, a in ex.map(fetch, sorted(need)): CACHE[t] = a
@@ -45,7 +44,7 @@ def main():
         for ty in range(int(y0), int(y1) + 1):
             for txr in range(int(math.floor(x0)), int(math.floor(x1)) + 1):
                 a = CACHE.get((txr % n, ty))
-                if a is None: continue
+                if a is None: raise SystemExit(f"tile {txr % n},{ty} missing for {icao}: no partial terrain is published")
                 px = (txr + (np.arange(256) + 0.5) / 256); py = (ty + (np.arange(256) + 0.5) / 256)
                 lo = px / n * 360 - 180; la = np.degrees(np.arctan(np.sinh(np.pi * (1 - 2 * py / n))))
                 LA, LO = np.meshgrid(la, lo, indexing="ij")

@@ -18,7 +18,7 @@ jobs:
         run: |
           git config user.name "airport-pack-bot"
           git config user.email "actions@users.noreply.github.com"
-          git pull --rebase
           git add terrain_25nm.json
           git commit -m "Terrain table $(date -u +%F)" || echo "nothing changed"
+          git pull --rebase
           git push
