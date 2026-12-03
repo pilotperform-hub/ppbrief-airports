@@ -30,9 +30,10 @@ def main():
         x, y = tile_xy(lat, lon); a = CACHE.get((int(x) % n, int(y)))
         if a is None: return None
         return float(a[min(255, int((y - int(y)) * 256)), min(255, int((x - int(x)) * 256))])
-    out = {}
+    out = {}; skipped = []
     def process(icao):
         lat, lon = apts[icao]; e0 = elev(lat, lon); best = [(-1e9, 0.0)] * 8
+        if e0 is None or abs(lat) > 84: skipped.append(icao); return   # listed in the file, never guessed
         for txr, ty in box(lat, lon):
             a = CACHE.get((txr % n, ty))
             if a is None: raise SystemExit(f"tile {txr % n},{ty} missing for {icao}: no partial terrain is published")
@@ -58,6 +59,6 @@ def main():
         for icao in batch: process(icao)
         print("batch", b0, "tiles", len(need), flush=True)
     json.dump({"src": "AWS Terrain Tiles (terrarium z10, ~150 m grid, every cell within the radius) — public elevation model, not the chart MSA", "radius_nm": R_NM,
-               "sectors": ["N", "NE", "E", "SE", "S", "SW", "W", "NW"], "apt": out}, open("terrain_25nm.json", "w"), separators=(",", ":"))
-    print("done", len(out))
+               "sectors": ["N", "NE", "E", "SE", "S", "SW", "W", "NW"], "skipped": skipped, "apt": out}, open("terrain_25nm.json", "w"), separators=(",", ":"))
+    print("done", len(out), "skipped", skipped)
 if __name__ == "__main__": main()
