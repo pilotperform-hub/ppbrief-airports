@@ -9,15 +9,28 @@ Z = 10; R_NM = 25.0
 def tile_xy(lat, lon):
     n = 2 ** Z; x = (lon + 180) / 360 * n; y = (1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * n; return x, y
 CACHE = {}
-def fetch(t):
-    x, y = t; url = f"https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{Z}/{x}/{y}.png"
+def get(z, x, y):
+    url = f"https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"
     for k in range(3):
         try:
             b = urllib.request.urlopen(url, timeout=30).read(); a = np.asarray(Image.open(io.BytesIO(b)).convert("RGB")).astype(np.float64)
-            e = (a[..., 0] * 256 + a[..., 1] + a[..., 2] / 256) - 32768; e = median_filter(e, size=3, mode="nearest")   # isolated spikes in the tiles (OTHH 2,234 ft, VHHH 7,674 ft) removed
-            return t, np.clip(e, -500, 9000).astype(np.int16)
+            return (a[..., 0] * 256 + a[..., 1] + a[..., 2] / 256) - 32768
         except Exception as e: err = e
-    return t, None
+    return None
+def fetch(t):
+    """TR1-fix (Samy 4 Dec: KBDL W 5,456 ft at 19 NM in Connecticut — false): a cell counts only where TWO zoom levels agree.
+    z10 value and the highest of its four z11 sub-cells; the lower of the two is kept. An artefact in one zoom level never
+    survives; a real summit is in both (the 3x3 median of 3 Dec is no longer needed and no longer under-reads sharp peaks)."""
+    x, y = t; e10 = get(Z, x, y)
+    if e10 is None: return t, None
+    z11 = np.empty((512, 512))
+    for dy in (0, 1):
+        for dx in (0, 1):
+            c = get(Z + 1, 2 * x + dx, 2 * y + dy)
+            if c is None: return t, None
+            z11[dy * 256:(dy + 1) * 256, dx * 256:(dx + 1) * 256] = c
+    m11 = z11.reshape(256, 2, 256, 2).max(axis=(1, 3))
+    return t, np.clip(np.minimum(e10, m11), -500, 9000).astype(np.int16)
 def main():
     ref = json.load(open("runways_ref.json")); apts = {}
     for icao, rws in ref.items():
@@ -60,7 +73,7 @@ def main():
         for t, a in ex.map(fetch, sorted(need - set(CACHE))): CACHE[t] = a
         for icao in batch: process(icao)
         print("batch", b0, "tiles", len(need), flush=True)
-    json.dump({"src": "AWS Terrain Tiles (terrarium z10, ~150 m grid, every cell within the radius) — public elevation model, not the chart MSA", "radius_nm": R_NM,
+    json.dump({"src": "AWS Terrain Tiles (terrarium z10 confirmed by z11 — a cell counts only where both zoom levels agree; ~150 m grid, every cell within the radius) — public elevation model, not the chart MSA", "radius_nm": R_NM,
                "sectors": ["N", "NE", "E", "SE", "S", "SW", "W", "NW"], "skipped": skipped, "apt": out}, open("terrain_25nm.json", "w"), separators=(",", ":"))
     print("done", len(out), "skipped", skipped)
     for k in ("VHHH", "OTHH", "LXGB", "DAAG", "LOWI", "EGLL"): print("check", k, out.get(k))
