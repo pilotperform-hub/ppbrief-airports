@@ -114,7 +114,7 @@ const checked: Record<string, { r: "in" | "out"; why: string; day: string }> = {
 const kept: Record<string, AptData> = {}; let keptN = 0;
 for (const a of (prev?.airports ?? []) as AptData[]) { const c = (a as any).icao ?? (a as any).id; if (!c || !list.includes(c)) continue; const ck = checkApt(a, rwRef[c], []); if (ck.ok) { kept[c] = a; checked[c] = { r: "in", why: `runways checked, largest difference ${Math.round(ck.worst)} m`, day: checked[c]?.day ?? day }; } }
 /* RA1b (2 Dec): a refusal is kept 30 days only under the same runway check; when the check changes (CHECK_V), every refused airport is tried again */
-const CHECK_V = "RA1";
+const CHECK_V = "HR1";   /* HR1 (3 Dec): helicopter runways no longer required — every refused airport is tried again */
 const recentOut = (c: string) => checked[c]?.r === "out" && (checked[c] as any).v === CHECK_V && (Date.parse(day) - Date.parse(checked[c].day)) < 30 * 86400000;
 list = [...list.filter((c) => !kept[c] && !recentOut(c)), ...list.filter((c) => kept[c] || recentOut(c))];   // new work first
 let stopped = 0;

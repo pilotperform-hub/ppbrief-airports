@@ -65,6 +65,7 @@ export function checkApt(d: AptData, ref: RwRef[] | undefined, planned: string[]
   let worst = 0;
   const near = d.rw.filter((r) => ref.some((x) => x[2] && dist(r.c[0], x[2]) < 8000));
   for (const x of ref) {
+    if (/H$/i.test(String(x[0])) || /H$/i.test(String(x[1]))) continue;   /* HR1 (Samy 3 Dec 19:48, approved): a helicopter runway ("08H/26H") is not an aircraft runway — not required in the map data */
     if (!x[2] || !x[3]) return { ok: false, why: `runway ${x[0]}/${x[1]} has no position in the runway list`, worst };
     const [a, b] = ends(x); /* AD8 (28 Nov, pack build: EDDF 18/36 "missing"): a one-way runway is often named with one end only ("18"); it matches the runway list's 18/36 */
     const same = (r: { ref: string }) => { const k = r.ref.split("/").map(norm).filter(Boolean); return k.length === 1 ? (k[0] === a || k[0] === b) : (k[0] === a && k[1] === b) || (k[0] === b && k[1] === a); };
