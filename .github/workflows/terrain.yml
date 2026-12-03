@@ -1,0 +1,24 @@
+name: Build terrain table
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  terrain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy pillow
+      - run: python terrain.py
+      - name: Publish
+        run: |
+          git config user.name "airport-pack-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git pull --rebase
+          git add terrain_25nm.json
+          git commit -m "Terrain table $(date -u +%F)" || echo "nothing changed"
+          git push
