@@ -4,6 +4,7 @@
 import json, math, io, sys, urllib.request, concurrent.futures as cf
 import numpy as np
 from PIL import Image
+from scipy.ndimage import median_filter
 Z = 10; R_NM = 25.0
 def tile_xy(lat, lon):
     n = 2 ** Z; x = (lon + 180) / 360 * n; y = (1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * n; return x, y
@@ -13,7 +14,8 @@ def fetch(t):
     for k in range(3):
         try:
             b = urllib.request.urlopen(url, timeout=30).read(); a = np.asarray(Image.open(io.BytesIO(b)).convert("RGB")).astype(np.float64)
-            return t, np.clip((a[..., 0] * 256 + a[..., 1] + a[..., 2] / 256) - 32768, -500, 9000).astype(np.int16)
+            e = (a[..., 0] * 256 + a[..., 1] + a[..., 2] / 256) - 32768; e = median_filter(e, size=3, mode="nearest")   # isolated spikes in the tiles (OTHH 2,234 ft, VHHH 7,674 ft) removed
+            return t, np.clip(e, -500, 9000).astype(np.int16)
         except Exception as e: err = e
     return t, None
 def main():
@@ -61,4 +63,5 @@ def main():
     json.dump({"src": "AWS Terrain Tiles (terrarium z10, ~150 m grid, every cell within the radius) — public elevation model, not the chart MSA", "radius_nm": R_NM,
                "sectors": ["N", "NE", "E", "SE", "S", "SW", "W", "NW"], "skipped": skipped, "apt": out}, open("terrain_25nm.json", "w"), separators=(",", ":"))
     print("done", len(out), "skipped", skipped)
+    for k in ("VHHH", "OTHH", "LXGB", "DAAG", "LOWI", "EGLL"): print("check", k, out.get(k))
 if __name__ == "__main__": main()
