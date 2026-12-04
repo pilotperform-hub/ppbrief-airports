@@ -31,6 +31,7 @@ def fetch(t):
             z11[dy * 256:(dy + 1) * 256, dx * 256:(dx + 1) * 256] = c
     z11 = median_filter(z11, size=3, mode="nearest")   # 4 Dec: VHHH SW 5,561 ft (Lantau is 3,064 ft) survived the two-zoom check — a spike in the source itself; the 3x3 median at z11 (75 m) removes it and keeps real summits
     m11 = z11.reshape(256, 2, 256, 2).max(axis=(1, 3))
+    e10 = median_filter(e10, size=3, mode="nearest")   # 4 Dec run 2: clusters (SAVE 12,228 ft, SVCR 9,094 ft) passed with a raw z10 — both levels filtered
     return t, np.clip(np.minimum(e10, m11), -500, 9000).astype(np.int16)
 def main():
     ref = json.load(open("runways_ref.json")); apts = {}
