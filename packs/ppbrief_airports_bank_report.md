@@ -1,6 +1,6 @@
-# Airport pack "bank" — 2026-12-18
+# Airport pack "bank" — 2026-12-19
 
-Built 2026-12-18T06:31:13.875Z · 150 airports in (150 kept from earlier runs) · 17 left out by the runway check · 0 not downloaded · 0 not reached (time limit) · 1 MB
+Built 2026-12-19T06:09:03.306Z · 150 airports in (150 kept from earlier runs) · 17 left out by the runway check · 0 not downloaded · 0 not reached (time limit) · 1 MB
 
 Map data © OpenStreetMap contributors (ODbL). Familiarisation only, never for navigation or taxiing.
 
